@@ -29,6 +29,7 @@
 #include <stdio.h>
 #include <stdint.h>
 #include <stdlib.h>
+#include <stddef.h>
 #include <math.h>
 #include <omp.h>
 #include <mpi.h>
@@ -146,26 +147,25 @@ int main(int argc, char **argv)
   double cImag = 0.27015;
 
   // Init
-  int rows_per_process = (HEIGHT + size - 1) / size;
-  int start_row = rank * rows_per_process;
-  int end_row = MIN(start_row + rows_per_process, HEIGHT);
+  int rows_per_process = HEIGHT / size;
 
-  Pixel *local_image = (Pixel*) malloc(WIDTH * (end_row - start_row) * sizeof(Pixel));
+  Pixel *local_image = (Pixel*) malloc(WIDTH * rows_per_process * sizeof(Pixel));
   if (!local_image) {
-      fprintf(stderr, "Failed to allocate memory for local_image on process %d\n", rank);
-      MPI_Abort(MPI_COMM_WORLD, 1);
+    fprintf(stderr, "Failed to allocate memory for local_image on process %d\n", rank);
+    MPI_Abort(MPI_COMM_WORLD, 1);
   }
 
   // Compute
   double t1 = omp_get_wtime();
 
   #pragma omp parallel for schedule(dynamic, 1)
-  for (int y = start_row; y < end_row; y++) {
+  for (int row = 0; row < rows_per_process; row++) {
     for (int x = 0; x < WIDTH; x++) {
+      int y = row * size + rank;
       double zx = 1.5 * ((double)x - WIDTH / 2.) / (0.5 * zoom * WIDTH) + moveX;
       double zy = ((double)y - HEIGHT / 2.) / (0.5 * zoom * HEIGHT) + moveY;
       Pixel color = julia_set(zx, zy, cReal, cImag, max_iterations);
-      local_image[(y - start_row) * WIDTH + x] = color;
+      local_image[row * WIDTH + x] = color;
     }
   }
 
@@ -178,7 +178,19 @@ int main(int argc, char **argv)
     }
   }
 
-  MPI_Gather(local_image, WIDTH * (end_row - start_row), MPI_BYTE, image, WIDTH * rows_per_process, MPI_BYTE, 0, MPI_COMM_WORLD);
+  MPI_Datatype MPI_PIXEL;
+  int array_block_lengths[] = {1, 1, 1};
+  MPI_Aint array_of_displacements[] = { offsetof(Pixel, r),  offsetof(Pixel, g), offsetof(Pixel, b) };
+  MPI_Datatype array_of_types[] = {MPI_UINT8_T, MPI_UINT8_T, MPI_UINT8_T};
+  MPI_Type_create_struct(3, array_block_lengths, array_of_displacements, array_of_types, &MPI_PIXEL);
+  MPI_Type_commit(&MPI_PIXEL);
+
+  MPI_Datatype MPI_CUSTOM;
+  MPI_Type_vector(rows_per_process, WIDTH, size * WIDTH, MPI_PIXEL, &MPI_CUSTOM);
+  MPI_Type_create_resized(MPI_CUSTOM, 0, WIDTH * sizeof(Pixel), &MPI_CUSTOM);
+  MPI_Type_commit(&MPI_CUSTOM);
+
+  MPI_Gather(local_image, WIDTH * rows_per_process, MPI_PIXEL, image, 1, MPI_CUSTOM, 0, MPI_COMM_WORLD);
 
   // Save file
   double t2 = omp_get_wtime();
@@ -198,6 +210,8 @@ int main(int argc, char **argv)
   }
 
   free(local_image);
+  MPI_Type_free(&MPI_PIXEL);
+  MPI_Type_free(&MPI_CUSTOM);
   MPI_Finalize();
   return 0;
 }
