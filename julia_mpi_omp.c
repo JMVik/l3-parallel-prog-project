@@ -35,6 +35,8 @@
 
 int WIDTH, HEIGHT;
 
+#define MIN(a,b) (((a)<(b))?(a):(b))
+
 typedef struct {
     uint8_t b, g, r;  // red green blue
 } Pixel;
@@ -120,17 +122,17 @@ int main(int argc, char **argv)
 {
   int rank, size;
   MPI_Init(&argc, &argv);
+  MPI_Comm_rank(MPI_COMM_WORLD, &rank);
+  MPI_Comm_size(MPI_COMM_WORLD, &size);
 
   if(argc != 7)
   {
     fprintf(stderr,
       "Usage: %s WIDTH HEIGHT ZOOM MOVE_X MOVE_Y MAX_ITER\n",
       argv[0]);
+    MPI_Finalize();
     return(1);
   }
-
-  MPI_Comm_rank(MPI_COMM_WORLD, &rank);
-  MPI_Comm_size(MPI_COMM_WORLD, &size);
 
   WIDTH = atoi(argv[1]);              // 8000
   HEIGHT = atoi(argv[2]);             // 6000
@@ -144,34 +146,58 @@ int main(int argc, char **argv)
   double cImag = 0.27015;
 
   // Init
-  Pixel *image = (Pixel *)malloc(WIDTH * HEIGHT * sizeof(Pixel));
-  if (!image) {
-    printf("Error: Unable to allocate memory\n");
-    return 1;
+  int rows_per_process = (HEIGHT + size - 1) / size;
+  int start_row = rank * rows_per_process;
+  int end_row = MIN(start_row + rows_per_process, HEIGHT);
+
+  Pixel *local_image = (Pixel*) malloc(WIDTH * (end_row - start_row) * sizeof(Pixel));
+  if (!local_image) {
+      fprintf(stderr, "Failed to allocate memory for local_image on process %d\n", rank);
+      MPI_Abort(MPI_COMM_WORLD, 1);
   }
 
   // Compute
   double t1 = omp_get_wtime();
 
-  for (int y = 0; y < HEIGHT; y++) {
+  #pragma omp parallel for schedule(dynamic, 1)
+  for (int y = start_row; y < end_row; y++) {
     for (int x = 0; x < WIDTH; x++) {
       double zx = 1.5 * ((double)x - WIDTH / 2.) / (0.5 * zoom * WIDTH) + moveX;
       double zy = ((double)y - HEIGHT / 2.) / (0.5 * zoom * HEIGHT) + moveY;
       Pixel color = julia_set(zx, zy, cReal, cImag, max_iterations);
-      image[y * WIDTH + x] = color;
+      local_image[(y - start_row) * WIDTH + x] = color;
     }
   }
+
+  Pixel *image = NULL;
+  if (rank == 0) {
+    image = malloc(WIDTH * HEIGHT * sizeof(Pixel));
+    if (!image) {
+      fprintf(stderr, "Allocation error on master process.\n");
+      MPI_Abort(MPI_COMM_WORLD, 1);
+    }
+  }
+
+  MPI_Gather(local_image, WIDTH * (end_row - start_row), MPI_BYTE, image, WIDTH * rows_per_process, MPI_BYTE, 0, MPI_COMM_WORLD);
 
   // Save file
   double t2 = omp_get_wtime();
 
-  write_bitmap("fractal.bmp", image);
+  if (rank == 0)
+  {
+    write_bitmap("fractal.bmp", image);
+    free(image);
+  }
 
   // End
   double t3 = omp_get_wtime();
 
-  free(image);
-  printf("Compute: %lfs, Savefile: %lf\n", t2-t1, t3-t2);
+  if (rank == 0)
+  {
+    printf("Compute: %lfs, Savefile: %lf\n", t2-t1, t3-t2);
+  }
 
+  free(local_image);
+  MPI_Finalize();
   return 0;
 }
