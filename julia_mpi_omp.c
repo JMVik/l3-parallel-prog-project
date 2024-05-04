@@ -36,8 +36,6 @@
 
 int WIDTH, HEIGHT;
 
-#define MIN(a,b) (((a)<(b))?(a):(b))
-
 typedef struct {
     uint8_t b, g, r;  // red green blue
 } Pixel;
