@@ -132,7 +132,6 @@ int main(int argc, char **argv)
     MPI_Finalize();
     return(1);
   }
-
   WIDTH = atoi(argv[1]);              // 8000
   HEIGHT = atoi(argv[2]);             // 6000
   double zoom = atof(argv[3]);        // 25
@@ -146,7 +145,6 @@ int main(int argc, char **argv)
 
   // Init
   int rows_per_process = HEIGHT / size;
-
   Pixel *local_image = (Pixel*) malloc(WIDTH * rows_per_process * sizeof(Pixel));
   if (!local_image) {
     fprintf(stderr, "Failed to allocate memory for local_image on process %d\n", rank);
@@ -176,14 +174,12 @@ int main(int argc, char **argv)
     }
   }
 
-  MPI_Datatype MPI_PIXEL;
+  MPI_Datatype MPI_PIXEL, MPI_CUSTOM;
   int array_block_lengths[] = {1, 1, 1};
   MPI_Aint array_of_displacements[] = { offsetof(Pixel, r),  offsetof(Pixel, g), offsetof(Pixel, b) };
   MPI_Datatype array_of_types[] = {MPI_UINT8_T, MPI_UINT8_T, MPI_UINT8_T};
   MPI_Type_create_struct(3, array_block_lengths, array_of_displacements, array_of_types, &MPI_PIXEL);
   MPI_Type_commit(&MPI_PIXEL);
-
-  MPI_Datatype MPI_CUSTOM;
   MPI_Type_vector(rows_per_process, WIDTH, size * WIDTH, MPI_PIXEL, &MPI_CUSTOM);
   MPI_Type_create_resized(MPI_CUSTOM, 0, WIDTH * sizeof(Pixel), &MPI_CUSTOM);
   MPI_Type_commit(&MPI_CUSTOM);
@@ -202,10 +198,7 @@ int main(int argc, char **argv)
   // End
   double t3 = omp_get_wtime();
 
-  if (rank == 0)
-  {
-    printf("Compute: %lfs, Savefile: %lf\n", t2-t1, t3-t2);
-  }
+  if (rank == 0) printf("Compute: %lfs, Savefile: %lf\n", t2-t1, t3-t2);
 
   free(local_image);
   MPI_Type_free(&MPI_PIXEL);
