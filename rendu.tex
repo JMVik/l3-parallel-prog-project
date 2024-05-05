@@ -1,0 +1,50 @@
+\documentclass[11pt]{article}
+\usepackage{ragged2e}
+\usepackage{graphicx}
+\usepackage{enumitem}
+\usepackage{geometry}
+\geometry{top=2cm} % Ajustez la valeur selon vos besoins
+\usepackage[utf8]{inputenc}
+\usepackage[french]{babel}
+\title{\Huge \textbf{Projet de Programmation Parallèle}}
+\author{Jean-Matthieu Toussaint et Guillaume Schoefolt}
+\date{5 mai 2024}
+
+\begin{document}
+\maketitle
+
+\noindent\hspace{-1cm}\Large\textbf{1 - Parallélisation naïve en OpenMP}
+\normalsize
+
+\begin{justify}
+Pour les mesures
+\end{justify}
+
+\noindent\hspace{-1cm}\Large\textbf{2 - Parallélisation efficace en OpenMP et MPI}
+\normalsize
+
+\begin{justify}
+Dans cette partie du projet, nous avons cherché à modifier le minimum du code déjà existant.\\
+En plus du code nécessaire pour utiliser MPI, nous avez le choix de créer une image locale pour chaque processus.
+Cette image locale a une hauteur particulière afin d'avoir une hauteur égale au nombre de ligne que le processus calcule.\\
+Dans la partie du calcul, nous avons modifié les boucles for afin de placer correctement les lignes calculées.
+Nous avons aussi gardé l'appel à OpenMP avec une parallélisation avec un schedule dynamic pour obtenir une meilleure efficacité des calculs pour chaque processus.\\
+L'image principale n'est alloué que pour le processus maître, donc celui ayant le rang 0.
+Nous créons ensuite deux Datatype, un pour définir le type Pixel qui correspondra à chaque pixel d'une image locale et un deuxième créé avec MPI\_Type\_vector afin de gérer la position des différentes lignes calculées.
+Nous regroupons toutes les images locales sur le processus maître dans l'image principale à l'aide de MPI\_Gather.
+Enfin c'est au processus maître de créer le fichier contenant l'image en .bmp et d'afficher le temps de calcul et de sauvegarde du fichier.\\
+Voici nos mesures de performances, nous avons fait le choix de les faire avec les quatre dernières commandes qui sont les plus longues à réaliser sans parallélisation. La courbe bleu représente le speedup sur la totalité du code en fonction du nombre de coeurs utilisés et la courbe orange représente le speedup uniquement sur la phase de calcul de l'image en fonction du nombre de coeurs utilisés.
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=1\textwidth]{efficient_nice_spiral}
+    \caption{Speedup pour "Nice spiral"}
+\end{figure}
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=1\textwidth]{efficient_orange_huge}
+    \caption{Speedup pour "Orange huge"}
+\end{figure}
+\end{justify}
+
+\end{document}
