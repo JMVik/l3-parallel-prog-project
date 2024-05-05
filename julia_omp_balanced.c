@@ -141,32 +141,13 @@ int main(int argc, char **argv)
     printf("Error: Unable to allocate memory\n");
     return 1;
   }
-/*
-  // Reference time
-  double t1_ref = omp_get_wtime();
 
-  for (int y = 0; y < HEIGHT; y++) {
-    for (int x = 0; x < WIDTH; x++) {
-      double zx = 1.5 * ((double)x - WIDTH / 2.) / (0.5 * zoom * WIDTH) + moveX;
-      double zy = ((double)y - HEIGHT / 2.) / (0.5 * zoom * HEIGHT) + moveY;
-      Pixel color = julia_set(zx, zy, cReal, cImag, max_iterations);
-      image[y * WIDTH + x] = color;
-    }
-  }
-
-  double t2_ref = omp_get_wtime();
-
-  write_bitmap("fractal.bmp", image);
-
-  double t3_ref = omp_get_wtime();
-*/
   // Compute
   double t1 = omp_get_wtime();
 
   double *shared = (double*)malloc(omp_get_max_threads()*sizeof(double));
-  printf("%d\n", omp_get_max_threads());
 
-  #pragma omp parallel for collapse(2) schedule(dynamic, 1)
+  #pragma omp parallel for schedule(dynamic, 1)
   for (int y = 0; y < HEIGHT; y++) {
     for (int x = 0; x < WIDTH; x++) {
       double zx = 1.5 * ((double)x - WIDTH / 2.) / (0.5 * zoom * WIDTH) + moveX;
@@ -188,18 +169,11 @@ int main(int argc, char **argv)
   double t3 = omp_get_wtime();
 
   free(image);
-  //printf("Reference time\n");
-  //printf("Compute: %lfs, Savefile: %lf\n", t2_ref-t1_ref, t3_ref-t2_ref);
-  //printf("Parallelization time\n");
   printf("Compute: %lfs, Savefile: %lf\n", t2-t1, t3-t2);
-  //double speedup = (t3_ref-t1_ref) / (t3-t1);
-  //printf("Speedup ------ : %3.5lf\n", speedup);
-  printf("%d\n", omp_get_max_threads());
   for (int i=0; i<omp_get_max_threads(); i++)
   {
     printf("Thread %d: %lfs\n", i, shared[i]);
   }
-
   free(shared);
 
   return 0;
