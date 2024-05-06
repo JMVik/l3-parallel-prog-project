@@ -20,6 +20,7 @@
 \usepackage{multirow}
 \usepackage{graphicx}
 \usepackage{caption}
+\usepackage{array}
 
 \title{\bf{{\Huge Projet de Programmation Parallèle}}}
 \author{Guillaume Schoefolt (N°21803103) et Jean-Matthieu Toussaint (N°22101568)}
@@ -30,6 +31,7 @@
 \setmargins{2cm}{1cm}{17cm}{25cm}{1cm}{5mm}{1cm}{5mm}
 \raggedright
 \captionsetup[table]{justification=centering}
+\newcolumntype{C}[1]{>{\centering\let\newline\\\arraybackslash\hspace{0pt}}m{#1}}
 
 \begin{document}
 	\maketitle
@@ -39,15 +41,17 @@
 	\begin{justify}
 		Pour commencer, afin de faciliter les observations du déséquilibre des charges entre les threads, nous avons ajouté un tableau en-dehors de la zone de parallélisation afin de calculer le temps que prend chaque thread à calculer sa partie de l'image.
 		Le calcul demandant le plus de ressources étant la fonction \textit{julia\_set}, nous calculons seulement le temps d'exécution de cette fonction par chaque thread.\\
-		Dans la première version de la parallélisation, nous avons fait une parallélisation basique sur les boucles for de la partie \textit{Compute}, en ajoutant la ligne ci-dessous avant ces mêmes boucles:\\
+		Dans la première version de la parallélisation, nous avons fait une parallélisation basique sur les boucles \textit{for} de la partie \textit{Compute}, en ajoutant la ligne ci-dessous avant ces mêmes boucles:\\
 		\indent\textbf{\#pragma omp parallel for}\\
+		L'environnement de test de l'ensemble de nos mesures de performances est celui des machines virtuelles mis à disposition dans le cadre de la matière \textbf{Programmation parallèle}.\\
+		Dans cette première partie, nous avons décidé d'exécuter nos versions parallélisées sur quatre thread.\\
 		Voici les résultats que nous avons pu tiré de cette première parallélisation:\\
 		\begin{itemize}
 			\item[$\bullet$] \textbf{Mesures de performances sur "Base: tiny run"} :\\
 			L'exécution du code non parallélisé prend 0,316406s contre 0,155421s avec notre première version de la parallélisation.
 			\begin{table}[H]
 		        		\centering
-		            	\begin{tabular}{|c|c|}
+		            	\begin{tabular}{|c| C{5cm} |}
 					\multicolumn{2}{c}{} \\ \hline
 		                		\textbf{N° du thread} & \textbf{Temps calcul du thread version sans équilibrage (en secondes)} \\ \hline
 		               	 	0 & 0.025333 \\ \hline
@@ -55,33 +59,33 @@
 		                		2  & 0.126262 \\ \hline
 		                		3  & 0.025704 \\ \hline
 		            	\end{tabular}
-		            	\caption{Parallélisatio naïve n°1 : "base: tiny run (0.01), the whole Julia set in low resolution"}
+		            	\caption{Parallélisation naïve n°1 : "base: tiny run (0.01), the whole Julia set in low resolution"}
 		    	\end{table}
 			\item[$\bullet$] \textbf{Mesures de performances sur "Horse\_head\_small: small run"} :\\
 			L'exécution du code non parallélisé prend 1,848986s contre 1,080253s avec notre première version de la parallélisation.
 			\begin{table}[H]
 		        		\centering
-		            	\begin{tabular}{|c|c|}
-					\multicolumn{1}{c}{} \\ \hline
+		            	\begin{tabular}{|c| C{5cm} |}
+					\multicolumn{2}{c}{} \\ \hline
 		                		\textbf{N° du thread} & \textbf{Temps calcul du thread version sans équilibrage (en secondes)} \\ \hline
 		               	 	0 & 0.984995 \\ \hline
 		                		1 & 0.478779 \\ \hline
 		                		2  & 0.281334 \\ \hline
 		                		3  & 0.114128 \\ \hline
 		            	\end{tabular}
-		            	\caption{Parallélisatio naïve n°1 : "horse\_head\_small: small run (0.06) imbalanced"}
+		            	\caption{Parallélisation naïve n°1 : "horse\_head\_small: small run (0.06) imbalanced"}
 		    	\end{table}
 		\end{itemize}
 		Tout d'abord, nous constatons que notre parallélisation rend l'exécution du code plus rapide. Cependant, il y a un déséquilibre des charges entre les threads.\\
 		Notre solution afin de résoudre ce problème de déséquilibre est de changer notre première parallélisation par la ligne suivante:\\
 		\indent\textbf{\#pragma omp parallel for schedule(dynamic, 1)}\\
-		Ainsi les charges sont répartis équitablement entre les threads, voici nos nouveaux résultats:\\
+		Ainsi les charges sont réparties équitablement entre les threads, voici nos nouveaux résultats:\\
 		\begin{itemize}
 			\item[$\bullet$] \textbf{Mesures de performances sur "Base: tiny run"} :\\
 			L'exécution du code non parallélisé prend 0,316406s contre 0,104827s avec notre deuxième version de la parallélisation.
 			\begin{table}[H]
 		        		\centering
-		            	\begin{tabular}{|c|c|}
+		            	\begin{tabular}{|c| C{5cm} |}
 					\multicolumn{2}{c}{} \\ \hline
 		                		\textbf{N° du thread} & \textbf{Temps calcul du thread version avec équilibrage (en secondes)} \\ \hline
 		               	 	0 & 0.076510 \\ \hline
@@ -89,38 +93,38 @@
 		                		2  & 0.076610 \\ \hline
 		                		3  & 0.076597 \\ \hline
 		            	\end{tabular}
-		            	\caption{Parallélisatio naïve n°2 : "base: tiny run (0.01), the whole Julia set in low resolution"}
+		            	\caption{Parallélisation naïve n°2 : "base: tiny run (0.01), the whole Julia set in low resolution"}
 		    	\end{table}
 			\item[$\bullet$] \textbf{Mesures de performances sur "Horse\_head\_small: small run"} :\\
 			L'exécution du code non parallélisé prend 1,848986s contre 0,62326s avec notre première version de la parallélisation.
 			\begin{table}[H]
 		        		\centering
-		            	\begin{tabular}{|c|c|}
-					\multicolumn{1}{c}{} \\ \hline
+		            	\begin{tabular}{|c| C{5cm} |}
+					\multicolumn{2}{c}{} \\ \hline
 		                		\textbf{N° du thread} & \textbf{Temps calcul du thread version avec équilibrage (en secondes)} \\ \hline
 		               	 	0 & 0.479484 \\ \hline
 		                		1 & 0.488539 \\ \hline
 		                		2  & 0.472230 \\ \hline
 		                		3  & 0.488700 \\ \hline
 		            	\end{tabular}
-		            	\caption{Parallélisatio naïve n°2 : "horse\_head\_small: small run (0.06) imbalanced"}
+		            	\caption{Parallélisation naïve n°2 : "horse\_head\_small: small run (0.06) imbalanced"}
 		    	\end{table}
 		\end{itemize}
 		Finalement, nous pouvons constater que notre parallélisation rend l'exécution plus efficace et que la répartition équitable des charges est bien respectée.
 	\end{justify}
-
+	
+	\pagebreak
 	\noindent\hspace{-1cm}\Large\textbf{2 - Parallélisation efficace en OpenMP et MPI}
 	\normalsize
 
 	\begin{justify}
 		Dans cette partie du projet, nous avons cherché à modifier le minimum du code déjà existant.\\
-		En plus du code nécessaire pour utiliser MPI, nous avons le choix de créer une image locale pour chaque processus.
-		Cette image locale a une hauteur particulière afin d'avoir une hauteur égale au nombre de ligne que le processus calcule.\\
-		Dans la partie du calcul, nous avons modifié les boucles for afin de placer correctement les lignes calculées.
-		Nous avons aussi gardé l'appel à OpenMP avec une parallélisation avec un schedule dynamic pour obtenir une meilleure efficacité des calculs pour chaque processus.\\
+		En plus du code nécessaire pour utiliser MPI, nous avons fait le choix de créer une image locale pour chaque processus.
+		Cette image locale posséde une hauteur égale au nombre de ligne que le processus calcule.\\
+		Dans la partie du calcul, nous avons modifié les boucles \textit{for} afin de placer correctement les lignes calculées.
+		Nous avons aussi gardé l'appel à OpenMP avec une parallélisation de type \textit{schedule dynamic} pour obtenir une meilleure efficacité des calculs pour chaque processus.\\
 		L'image principale n'est allouée que pour le processus maître, donc celui ayant le rang 0.
-		Nous créons ensuite deux Datatype, un pour définir le type \textit{MPI\_PIXEL} qui correspondra à chaque pixel d'une image locale et un deuxième créé avec \textit{MPI\_Type\_vector} afin de gérer la position des différentes lignes calculées.
-		Nous regroupons toutes les images locales sur le processus maître dans l'image principale à l'aide de \textit{MPI\_Gather}.
+		Nous créons ensuite deux \textit{Datatype}, un pour définir le type \textit{MPI\_PIXEL} qui correspondra à chaque pixel d'une image et un deuxième créé avec \textit{MPI\_Type\_vector} qui sera utilisé avec \textit{MPI\_Gather} afin de placer chaque ligne de chaque image locale au bon endroit dans l'image finale.\\
 		Enfin c'est au processus maître de créer le fichier contenant l'image en .bmp et d'afficher le temps de calcul et de sauvegarde du fichier.\\
 		Voici nos mesures de performances, nous avons fait le choix de les faire avec les quatre dernières commandes qui sont les plus longues à réaliser sans parallélisation. La courbe bleue représente le speedup sur la totalité du code en fonction du nombre de coeurs utilisés et la courbe orange représente le speedup uniquement sur la phase de calcul de l'image en fonction du nombre de coeurs utilisés.\\
 		\begin{figure}[h!]
