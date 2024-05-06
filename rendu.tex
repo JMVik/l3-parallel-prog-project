@@ -43,8 +43,9 @@
 		Le calcul demandant le plus de ressources étant la fonction \textit{julia\_set}, nous calculons seulement le temps d'exécution de cette fonction par chaque thread.\\
 		Dans la première version de la parallélisation, nous avons fait une parallélisation basique sur les boucles \textit{for} de la partie \textit{Compute}, en ajoutant la ligne ci-dessous avant ces mêmes boucles:\\
 		\indent\textbf{\#pragma omp parallel for}\\
-		L'environnement de test de l'ensemble de nos mesures de performances est celui des machines virtuelles mis à disposition dans le cadre de la matière \textbf{Programmation parallèle}.\\
-		Dans cette première partie, nous avons décidé d'exécuter nos versions parallélisées sur quatre thread.\\
+		\\
+		L'environnement de test de l'ensemble de nos mesures de performances est celui des machines virtuelles mis à disposition dans le cadre de la matière \textbf{Programmation parallèle}. Cet environnement est constitué de 16 machines à quatre coeurs pour un total de 64 coeurs.\\
+		Dans cette première partie, nous avons décidé d'exécuter nos versions parallélisées sur quatre threads.\\
 		Voici les résultats que nous avons pu tiré de cette première parallélisation:\\
 		\begin{itemize}
 			\item[$\bullet$] \textbf{Mesures de performances sur "Base: tiny run"} :\\
@@ -119,25 +120,60 @@
 
 	\begin{justify}
 		Dans cette partie du projet, nous avons cherché à modifier le minimum du code déjà existant.\\
-		En plus du code nécessaire pour utiliser MPI, nous avons fait le choix de créer une image locale pour chaque processus.
+		En plus du code nécessaire pour utiliser \textbf{MPI}, nous avons fait le choix de créer une image locale pour chaque processus.
 		Cette image locale posséde une hauteur égale au nombre de ligne que le processus calcule.\\
 		Dans la partie du calcul, nous avons modifié les boucles \textit{for} afin de placer correctement les lignes calculées.
-		Nous avons aussi gardé l'appel à OpenMP avec une parallélisation de type \textit{schedule dynamic} pour obtenir une meilleure efficacité des calculs pour chaque processus.\\
+		Nous avons aussi gardé l'appel à \textbf{OpenMP} avec une parallélisation de type \textit{schedule dynamic} pour obtenir une meilleure efficacité des calculs pour chaque processus.\\
 		L'image principale n'est allouée que pour le processus maître, donc celui ayant le rang 0.
 		Nous créons ensuite deux \textit{Datatype}, un pour définir le type \textit{MPI\_PIXEL} qui correspondra à chaque pixel d'une image et un deuxième créé avec \textit{MPI\_Type\_vector} qui sera utilisé avec \textit{MPI\_Gather} afin de placer chaque ligne de chaque image locale au bon endroit dans l'image finale.\\
 		Enfin c'est au processus maître de créer le fichier contenant l'image en .bmp et d'afficher le temps de calcul et de sauvegarde du fichier.\\
-		Voici nos mesures de performances, nous avons fait le choix de les faire avec les quatre dernières commandes qui sont les plus longues à réaliser sans parallélisation. La courbe bleue représente le speedup sur la totalité du code en fonction du nombre de coeurs utilisés et la courbe orange représente le speedup uniquement sur la phase de calcul de l'image en fonction du nombre de coeurs utilisés.\\
-		\begin{figure}[h!]
-			\centering
-			\includegraphics[width=0.75\textwidth]{efficient_nice_spiral}
-			\caption{Speedup pour "Nice spiral"}
-		\end{figure}
-		\begin{figure}[h!]
-			\centering
-			\includegraphics[width=0.75\textwidth]{efficient_orange_huge}
-			\caption{Speedup pour "Orange huge"}
-		\end{figure}
 		\\
+		Nous utilisons le même environnement de test que dans la première partie.\\
+		Voici nos mesures de performances, nous avons fait le choix de les faire avec les quatre dernières commandes qui sont les plus longues à réaliser sans parallélisation. La courbe bleue représente le speedup sur la totalité du code en fonction du nombre de coeurs utilisés et la courbe orange représente le speedup uniquement sur la phase de calcul de l'image en fonction du nombre de coeurs utilisés.\\
+		\begin{itemize}
+			\item[$\bullet$] \textbf{Mesures de performances sur "Nice spiral"} :\\
+			L'exécution du code non parallélisé prend 139,099576s.
+			\begin{table}[H]
+			        	\centering
+			            \begin{tabular}{|c|c|}
+					\multicolumn{2}{c}{} \\ \hline
+			                	\textbf{Nombre de cœurs utilisés} & \textbf{Temps (en secondes)} \\ \hline
+			               	2 & 26,872959 \\ \hline
+			                	4 & 14,685197 \\ \hline
+			                	8  & 8,235532 \\ \hline
+			                	16  & 5,277902 \\ \hline
+					32  & 3,602625 \\ \hline
+			                	64  & 2,944292 \\ \hline
+			            \end{tabular}
+			            \caption{Temps (en secondes) d'exécution en fonction du nombre de coeurs utilisés : "Nice spiral"}
+			\end{table}
+			\begin{figure}[H]
+				\centering
+				\includegraphics[width=0.75\textwidth]{efficient_nice_spiral}
+				\caption{Speedup pour "Nice spiral"}
+			\end{figure}
+			\item[$\bullet$] \textbf{Mesures de performances sur "Orange huge"} :\\
+			L'exécution du code non parallélisé prend 1139,738798s.
+			\begin{table}[H]
+			        	\centering
+			            \begin{tabular}{|c|c|}
+					\multicolumn{2}{c}{} \\ \hline
+			                	\textbf{Nombre de cœurs utilisés} & \textbf{Temps (en secondes)} \\ \hline
+			               	2 & 203,045296 \\ \hline
+			                	4 & 103,04492 \\ \hline
+			                	8  & 52,972552 \\ \hline
+			                	16  & 27,710461 \\ \hline
+					32  & 14,922291 \\ \hline
+			                	64  & 8,666707 \\ \hline
+			            \end{tabular}
+			            \caption{Temps (en secondes) d'exécution en fonction du nombre de coeurs utilisés : "Orange huge"}
+			\end{table}
+			\begin{figure}[H]
+				\centering
+				\includegraphics[width=0.75\textwidth]{efficient_orange_huge}
+				\caption{Speedup pour "Orange huge"}
+			\end{figure}
+		\end{itemize}
 		Nous pouvons en conclure, avec nos mesures de performance, que nous obtenons une accélération quasiment linéaire. A noter que nous aurions pu paralléliser l'écriture du fichier mais que nous avons préféré ne pas revoir la structure du code pour un temps restant négligeable.
 	\end{justify}
 
