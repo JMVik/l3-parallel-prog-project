@@ -1,62 +1,108 @@
-\documentclass[11pt]{article}
+\documentclass[11pt,a4paper,notitlepage]{article}
 \usepackage{ragged2e}
 \usepackage{graphicx}
 \usepackage{enumitem}
-\usepackage{geometry}
-\geometry{top=2cm} % Ajustez la valeur selon vos besoins
-\usepackage[utf8]{inputenc}
+\usepackage[utf8x]{inputenc}
+\usepackage[T1]{fontenc}
 \usepackage[french]{babel}
-\title{\Huge \textbf{Projet de Programmation Parallèle}}
-\author{Jean-Matthieu Toussaint et Guillaume Schoefolt}
+\usepackage{lmodern}
+\usepackage{titlesec}
+\usepackage{layout}
+\usepackage{vmargin}
+\usepackage{nameref}
+\usepackage{xcolor}
+\usepackage[colorlinks = true, urlcolor = blue, linkcolor = black]{hyperref}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{ulem}
+\usepackage{fancyvrb}
+\usepackage{listings}
+\usepackage{multirow}
+\usepackage{graphicx}
+\usepackage{caption}
+
+\title{\bf{{\Huge Projet de Programmation Parallèle}}}
+\author{Guillaume Schoefolt (N°21803103) et Jean-Matthieu Toussaint (N°22101568)}
 \date{5 mai 2024}
 
+\titlelabel{\thetitle\space- }
+\setlength{\textwidth}{425pt}
+\setmargins{2cm}{1cm}{17cm}{25cm}{1cm}{5mm}{1cm}{5mm}
+\raggedright
+\captionsetup[table]{justification=centering}
+
 \begin{document}
-\maketitle
+	\maketitle
+	
+	\noindent\hspace{-1cm}\Large\textbf{1 - Parallélisation naïve en OpenMP}
+	\normalsize
+	
+	\begin{justify}
+		Pour commencer, afin de faciliter les observations du déséquilibre des charges entre les threads, nous avons ajouté un tableau en-dehors de la zone de parallélisation afin de calculer le temps que prend chaque thread à calculer sa partie de l'image.
+		Le calcul demandant le plus de ressources étant la fonction \textit{julia\_set}, nous calculons seulement le temps d'exécution de cette fonction par chaque thread.\\
+		Dans la première version de la parallélisation, nous avons fait une parallélisation basique sur les boucles for de la partie \textit{Compute}, en ajoutant la ligne ci-dessous avant ces mêmes boucles:\\
+		\indent\textbf{\#pragma omp parallel for}\\
+		Voici les résultats que nous avons pu tiré de cette première parallélisation:\\
+		\begin{table}[H]
+	        		\centering
+	            	\begin{tabular}{|c|c|c|}
+	                		\cline{2-3}
+				\multicolumn{1}{c|}{} & \multicolumn{2}{c|}{Temps calcul du thread (en secondes)} \\ \hline
+	                		\textbf{N° du thread} & \textbf{Sans équilibrage} & \textbf{Avec équilibrage} \\ \hline
+	               	 	0 & 0.025333 & 0.076510 \\ \hline
+	                		1 & 0.125460 & 0.076541 \\ \hline
+	                		2  & 0.126262 & 0.076610 \\ \hline
+	                		3  & 0.025704 & 0.076597 \\ \hline
+	            	\end{tabular}
+	            	\caption{Pour "base: tiny run (0.01), the whole Julia set in low resolution"}
+	    	\end{table}
+		\begin{table}[H]
+	        		\centering
+	            	\begin{tabular}{|c|c|c|}
+	                		\cline{2-3}
+				\multicolumn{1}{c|}{} & \multicolumn{2}{c|}{Temps calcul du thread (en secondes)} \\ \hline
+	                		\textbf{N° du thread} & \textbf{Sans équilibrage} & \textbf{Avec équilibrage} \\ \hline
+	               	 	0 & 0.984995 & 0.479484 \\ \hline
+	                		1 & 0.478779 & 0.488539 \\ \hline
+	                		2  & 0.281334 & 0.472230 \\ \hline
+	                		3  & 0.114128 & 0.488700 \\ \hline
+	            	\end{tabular}
+	            	\caption{Pour "horse\_head\_small: small run (0.06) imbalanced"}
+	    	\end{table}
+		Tout d'abord, nous constatons que notre parallélisation rend l'exécution du code plus rapide. Cependant, il y a un déséquilibre des charges entre les threads.\\
+		Notre solution afin de résoudre ce problème de déséquilibre est de changer notre première parallélisation par la ligne suivante:\\
+		\indent\textbf{\#pragma omp parallel for schedule(dynamic, 1)}\\
+		Ainsi les charges sont répartis équitablement entre les threads, voici nos nouveaux résultats:\\
+		\\
+		Finalement, nous pouvons constater que notre parallélisation rend l'exécution plus efficace et que la répartition équitable des charges est bien respectée.
+	\end{justify}
 
-\noindent\hspace{-1cm}\Large\textbf{1 - Parallélisation naïve en OpenMP}
-\normalsize
+	\noindent\hspace{-1cm}\Large\textbf{2 - Parallélisation efficace en OpenMP et MPI}
+	\normalsize
 
-\begin{justify}
-Pour commencer, afin de faciliter les observations du déséquilibre des charges entre les threads, nous avons ajouté un tableau en-dehors de la zone de parallélisation afin de calculer le temps que prend chaque thread à calculer sa partie de l'image.
-Le calcul demandant le plus de ressources étant la fonction julia\_set, nous calculons que le temps que chaque thread passe dans cette fonction.\\
-Dans la première version de la parallélisation, nous avons fait une parallélisation basique sur les boucles for de la partie Compute, en ajoutant la ligne ci-dessous avant ces mêmes boucles:\\
-\indent\#pragma omp parallel for\\
-Voici les résultas que nous avons pu tiré de cette première parallélisation:\\
-\\
-Tout d'abord, nous constatons que notre parallélisation rend l'exécution du code plus rapide. Cependant, il y a un déséquilibre des charges entre les threads.\\
-Notre solution afin de résoudre ce problème de déséquilibre est de changer notre première parallélisation par la ligne suivante:\\
-\indent\#pragma omp parallel for schedule(dynamic, 1)\\
-Ainsi les charges sont répartis équitablement entre les threads, voici nos nouveaux résultats:\\
-\\
-Finalement, nous pouvons constater que notre parallélisation rend l'exécution plus efficace et que la répartition équitable des charges est bien respecté.
-\end{justify}
-
-\noindent\hspace{-1cm}\Large\textbf{2 - Parallélisation efficace en OpenMP et MPI}
-\normalsize
-
-\begin{justify}
-Dans cette partie du projet, nous avons cherché à modifier le minimum du code déjà existant.\\
-En plus du code nécessaire pour utiliser MPI, nous avez le choix de créer une image locale pour chaque processus.
-Cette image locale a une hauteur particulière afin d'avoir une hauteur égale au nombre de ligne que le processus calcule.\\
-Dans la partie du calcul, nous avons modifié les boucles for afin de placer correctement les lignes calculées.
-Nous avons aussi gardé l'appel à OpenMP avec une parallélisation avec un schedule dynamic pour obtenir une meilleure efficacité des calculs pour chaque processus.\\
-L'image principale n'est alloué que pour le processus maître, donc celui ayant le rang 0.
-Nous créons ensuite deux Datatype, un pour définir le type Pixel qui correspondra à chaque pixel d'une image locale et un deuxième créé avec MPI\_Type\_vector afin de gérer la position des différentes lignes calculées.
-Nous regroupons toutes les images locales sur le processus maître dans l'image principale à l'aide de MPI\_Gather.
-Enfin c'est au processus maître de créer le fichier contenant l'image en .bmp et d'afficher le temps de calcul et de sauvegarde du fichier.\\
-Voici nos mesures de performances, nous avons fait le choix de les faire avec les quatre dernières commandes qui sont les plus longues à réaliser sans parallélisation. La courbe bleu représente le speedup sur la totalité du code en fonction du nombre de coeurs utilisés et la courbe orange représente le speedup uniquement sur la phase de calcul de l'image en fonction du nombre de coeurs utilisés.\\
-\begin{figure}[h!]
-    \centering
-    \includegraphics[width=0.75\textwidth]{efficient_nice_spiral}
-    \caption{Speedup pour "Nice spiral"}
-\end{figure}
-\begin{figure}[h!]
-    \centering
-    \includegraphics[width=0.75\textwidth]{efficient_orange_huge}
-    \caption{Speedup pour "Orange huge"}
-\end{figure}
-\\
-Nous pouvons en conclure, avec nos mesures de performance, que nous obtenons une accélération quasiment linéaire. A noter que nous aurions pu parallélisé l'écriture du fichier mais que nous avons préféré ne pas revoir la structure du code pour un temps restant minime.
-\end{justify}
+	\begin{justify}
+		Dans cette partie du projet, nous avons cherché à modifier le minimum du code déjà existant.\\
+		En plus du code nécessaire pour utiliser MPI, nous avons le choix de créer une image locale pour chaque processus.
+		Cette image locale a une hauteur particulière afin d'avoir une hauteur égale au nombre de ligne que le processus calcule.\\
+		Dans la partie du calcul, nous avons modifié les boucles for afin de placer correctement les lignes calculées.
+		Nous avons aussi gardé l'appel à OpenMP avec une parallélisation avec un schedule dynamic pour obtenir une meilleure efficacité des calculs pour chaque processus.\\
+		L'image principale n'est allouée que pour le processus maître, donc celui ayant le rang 0.
+		Nous créons ensuite deux Datatype, un pour définir le type \textit{MPI\_PIXEL} qui correspondra à chaque pixel d'une image locale et un deuxième créé avec \textit{MPI\_Type\_vector} afin de gérer la position des différentes lignes calculées.
+		Nous regroupons toutes les images locales sur le processus maître dans l'image principale à l'aide de \textit{MPI\_Gather}.
+		Enfin c'est au processus maître de créer le fichier contenant l'image en .bmp et d'afficher le temps de calcul et de sauvegarde du fichier.\\
+		Voici nos mesures de performances, nous avons fait le choix de les faire avec les quatre dernières commandes qui sont les plus longues à réaliser sans parallélisation. La courbe bleue représente le speedup sur la totalité du code en fonction du nombre de coeurs utilisés et la courbe orange représente le speedup uniquement sur la phase de calcul de l'image en fonction du nombre de coeurs utilisés.\\
+		\begin{figure}[h!]
+			\centering
+			\includegraphics[width=0.75\textwidth]{efficient_nice_spiral}
+			\caption{Speedup pour "Nice spiral"}
+		\end{figure}
+		\begin{figure}[h!]
+			\centering
+			\includegraphics[width=0.75\textwidth]{efficient_orange_huge}
+			\caption{Speedup pour "Orange huge"}
+		\end{figure}
+		\\
+		Nous pouvons en conclure, avec nos mesures de performance, que nous obtenons une accélération quasiment linéaire. A noter que nous aurions pu paralléliser l'écriture du fichier mais que nous avons préféré ne pas revoir la structure du code pour un temps restant négligeable.
+	\end{justify}
 
 \end{document}
