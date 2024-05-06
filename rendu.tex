@@ -36,44 +36,76 @@
 	
 	\noindent\hspace{-1cm}\Large\textbf{1 - Parallélisation naïve en OpenMP}
 	\normalsize
-	
 	\begin{justify}
 		Pour commencer, afin de faciliter les observations du déséquilibre des charges entre les threads, nous avons ajouté un tableau en-dehors de la zone de parallélisation afin de calculer le temps que prend chaque thread à calculer sa partie de l'image.
 		Le calcul demandant le plus de ressources étant la fonction \textit{julia\_set}, nous calculons seulement le temps d'exécution de cette fonction par chaque thread.\\
 		Dans la première version de la parallélisation, nous avons fait une parallélisation basique sur les boucles for de la partie \textit{Compute}, en ajoutant la ligne ci-dessous avant ces mêmes boucles:\\
 		\indent\textbf{\#pragma omp parallel for}\\
 		Voici les résultats que nous avons pu tiré de cette première parallélisation:\\
-		\begin{table}[H]
-	        		\centering
-	            	\begin{tabular}{|c|c|c|}
-	                		\cline{2-3}
-				\multicolumn{1}{c|}{} & \multicolumn{2}{c|}{Temps calcul du thread (en secondes)} \\ \hline
-	                		\textbf{N° du thread} & \textbf{Sans équilibrage} & \textbf{Avec équilibrage} \\ \hline
-	               	 	0 & 0.025333 & 0.076510 \\ \hline
-	                		1 & 0.125460 & 0.076541 \\ \hline
-	                		2  & 0.126262 & 0.076610 \\ \hline
-	                		3  & 0.025704 & 0.076597 \\ \hline
-	            	\end{tabular}
-	            	\caption{Pour "base: tiny run (0.01), the whole Julia set in low resolution"}
-	    	\end{table}
-		\begin{table}[H]
-	        		\centering
-	            	\begin{tabular}{|c|c|c|}
-	                		\cline{2-3}
-				\multicolumn{1}{c|}{} & \multicolumn{2}{c|}{Temps calcul du thread (en secondes)} \\ \hline
-	                		\textbf{N° du thread} & \textbf{Sans équilibrage} & \textbf{Avec équilibrage} \\ \hline
-	               	 	0 & 0.984995 & 0.479484 \\ \hline
-	                		1 & 0.478779 & 0.488539 \\ \hline
-	                		2  & 0.281334 & 0.472230 \\ \hline
-	                		3  & 0.114128 & 0.488700 \\ \hline
-	            	\end{tabular}
-	            	\caption{Pour "horse\_head\_small: small run (0.06) imbalanced"}
-	    	\end{table}
+		\begin{itemize}
+			\item[$\bullet$] \textbf{Mesures de performances sur "Base: tiny run"} :\\
+			L'exécution du code non parallélisé prend 0,316406s contre 0,155421s avec notre première version de la parallélisation.
+			\begin{table}[H]
+		        		\centering
+		            	\begin{tabular}{|c|c|}
+					\multicolumn{2}{c}{} \\ \hline
+		                		\textbf{N° du thread} & \textbf{Temps calcul du thread version sans équilibrage (en secondes)} \\ \hline
+		               	 	0 & 0.025333 \\ \hline
+		                		1 & 0.125460 \\ \hline
+		                		2  & 0.126262 \\ \hline
+		                		3  & 0.025704 \\ \hline
+		            	\end{tabular}
+		            	\caption{Parallélisatio naïve n°1 : "base: tiny run (0.01), the whole Julia set in low resolution"}
+		    	\end{table}
+			\item[$\bullet$] \textbf{Mesures de performances sur "Horse\_head\_small: small run"} :\\
+			L'exécution du code non parallélisé prend 1,848986s contre 1,080253s avec notre première version de la parallélisation.
+			\begin{table}[H]
+		        		\centering
+		            	\begin{tabular}{|c|c|}
+					\multicolumn{1}{c}{} \\ \hline
+		                		\textbf{N° du thread} & \textbf{Temps calcul du thread version sans équilibrage (en secondes)} \\ \hline
+		               	 	0 & 0.984995 \\ \hline
+		                		1 & 0.478779 \\ \hline
+		                		2  & 0.281334 \\ \hline
+		                		3  & 0.114128 \\ \hline
+		            	\end{tabular}
+		            	\caption{Parallélisatio naïve n°1 : "horse\_head\_small: small run (0.06) imbalanced"}
+		    	\end{table}
+		\end{itemize}
 		Tout d'abord, nous constatons que notre parallélisation rend l'exécution du code plus rapide. Cependant, il y a un déséquilibre des charges entre les threads.\\
 		Notre solution afin de résoudre ce problème de déséquilibre est de changer notre première parallélisation par la ligne suivante:\\
 		\indent\textbf{\#pragma omp parallel for schedule(dynamic, 1)}\\
 		Ainsi les charges sont répartis équitablement entre les threads, voici nos nouveaux résultats:\\
-		\\
+		\begin{itemize}
+			\item[$\bullet$] \textbf{Mesures de performances sur "Base: tiny run"} :\\
+			L'exécution du code non parallélisé prend 0,316406s contre 0,104827s avec notre deuxième version de la parallélisation.
+			\begin{table}[H]
+		        		\centering
+		            	\begin{tabular}{|c|c|}
+					\multicolumn{2}{c}{} \\ \hline
+		                		\textbf{N° du thread} & \textbf{Temps calcul du thread version avec équilibrage (en secondes)} \\ \hline
+		               	 	0 & 0.076510 \\ \hline
+		                		1 & 0.076541 \\ \hline
+		                		2  & 0.076610 \\ \hline
+		                		3  & 0.076597 \\ \hline
+		            	\end{tabular}
+		            	\caption{Parallélisatio naïve n°2 : "base: tiny run (0.01), the whole Julia set in low resolution"}
+		    	\end{table}
+			\item[$\bullet$] \textbf{Mesures de performances sur "Horse\_head\_small: small run"} :\\
+			L'exécution du code non parallélisé prend 1,848986s contre 0,62326s avec notre première version de la parallélisation.
+			\begin{table}[H]
+		        		\centering
+		            	\begin{tabular}{|c|c|}
+					\multicolumn{1}{c}{} \\ \hline
+		                		\textbf{N° du thread} & \textbf{Temps calcul du thread version avec équilibrage (en secondes)} \\ \hline
+		               	 	0 & 0.479484 \\ \hline
+		                		1 & 0.488539 \\ \hline
+		                		2  & 0.472230 \\ \hline
+		                		3  & 0.488700 \\ \hline
+		            	\end{tabular}
+		            	\caption{Parallélisatio naïve n°2 : "horse\_head\_small: small run (0.06) imbalanced"}
+		    	\end{table}
+		\end{itemize}
 		Finalement, nous pouvons constater que notre parallélisation rend l'exécution plus efficace et que la répartition équitable des charges est bien respectée.
 	\end{justify}
 
